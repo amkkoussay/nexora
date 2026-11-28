@@ -15,7 +15,7 @@ Nexora follows a modern, decoupled architecture ensuring security and performanc
 - **State Management**: Centralized state handling (`state.js`) ensuring UI consistency.
 - **i18n System**: Built-in support for multi-language switching (English/Arabic).
 - **Secure Backend (Node.js/Express)**: A robust server-side proxy that handles API communication securely, keeping sensitive keys protected.
-- **AI Integration**: Powered by advanced LLMs via secure API endpoints.
+- **AI Integration**: Powered by Qwen (Alibaba Cloud DashScope, OpenAI-compatible endpoint) via the secure backend proxy — the API key is held server-side only.
 
 ---
 
@@ -65,21 +65,24 @@ Generate platform-specific content for Twitter, LinkedIn, and more.
    ```bash
    cd server
    cp .env.example .env
-   # Open .env and add your API_KEY
+   # Open .env and set QWEN_API_KEY to your DashScope API key
    ```
 
-3. **Install Dependencies**:
+3. **Install Dependencies** (still inside `server/`):
    ```bash
    npm install
    ```
 
-4. **Run the Application**:
+4. **Run the Application** (still inside `server/`):
    ```bash
    npm start
    ```
    The application will be available at `http://localhost:3001`.
+   Without `QWEN_API_KEY` the server still starts, but `/api/complete`
+   returns an error until the key is configured.
 
 ---
 
 ## 📝 License
-This project is licensed under the MIT License.
+No license file is currently present in this repository. Contact the
+repository owner before reusing or redistributing this project.
