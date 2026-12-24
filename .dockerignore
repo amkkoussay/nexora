@@ -1,0 +1,11 @@
+.git
+.github
+**/node_modules
+server/.env
+.env
+*.log
+tests
+eval
+assets
+docs
+README.md

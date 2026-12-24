@@ -1,0 +1,15 @@
+{
+  "description": "Nexora \u2014 multi-mode AI assistant (dev / trader / social), bilingual EN/AR. Archived experiment; see README for status.",
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "nexora",
+  "private": true,
+  "scripts": {
+    "eval": "node eval/run-eval.mjs",
+    "start": "node server/server.js",
+    "test": "node --test tests/prompts.test.js tests/config-demo.test.js tests/frontend.test.js tests/server.test.js"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
