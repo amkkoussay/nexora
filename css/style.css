@@ -772,3 +772,13 @@ h1, h2, h3, h4, h5, h6 {
     }
     .settings-panel { width: 100%; }
 }
+/* Demo simulation notice: shown above any simulated reply so it can
+   never be mistaken for a real model answer. */
+.demo-notice {
+    border: 1px dashed var(--primary-color);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    font-size: 0.85em;
+    opacity: 0.9;
+}
