@@ -2,7 +2,8 @@
 import state from './state.js';
 import * as ui from './ui.js';
 import { getCompletion } from './api.js';
-import { setLanguage } from './i18n.js';
+import { setLanguage, translate } from './i18n.js';
+import { escapeHtml } from './format.js';
 
 /**
  * Handlers Module.
@@ -34,12 +35,15 @@ export async function handleFormSubmit(e) {
         }
 
         const response = await getCompletion(state.currentMode, prompt, options);
-        ui.addChatBubble('assistant', response.content);
+        const demoNotice = response.demo
+            ? `<div class="demo-notice">${escapeHtml(translate(state.currentLanguage, 'demo.notice'))}</div>`
+            : '';
+        ui.addChatBubble('assistant', demoNotice + response.content, { html: true });
         // Re-apply translations if the response contains new translatable elements
         setLanguage(state.currentLanguage);
     } catch (error) {
         console.error('Error getting completion:', error);
-        ui.addChatBubble('assistant', 'Sorry, something went wrong. Please try again.');
+        ui.addChatBubble('assistant', error.message || 'Sorry, something went wrong. Please try again.');
     } finally {
         ui.toggleLoading(false);
         promptInput.focus();
@@ -112,6 +116,9 @@ export function handleControlChange(e) {
             break;
         case 'social-tone':
             state.socialOptions.tone = value;
+            break;
+        case 'social-lang':
+            state.socialOptions.lang = value;
             break;
     }
 }

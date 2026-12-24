@@ -1,6 +1,7 @@
 // js/ui.js
 import state from './state.js';
 import { setLanguage } from './i18n.js';
+import { escapeHtml } from './format.js';
 
 /**
  * UI Module.
@@ -25,13 +26,15 @@ const DOMElements = {
  * @param {string} sender - 'user' or 'assistant'.
  * @param {string} message - The message content (can be HTML).
  */
-export function addChatBubble(sender, message) {
+export function addChatBubble(sender, message, { html = false } = {}) {
     if (DOMElements.welcomeMessage) {
         DOMElements.welcomeMessage.style.display = 'none';
     }
     const bubble = document.createElement('div');
     bubble.className = `chat-bubble ${sender}`;
-    bubble.innerHTML = `<p>${message}</p>`;
+    // User text is always escaped; only pre-formatted assistant HTML
+    // (already escaped at construction in format.js) is inserted raw.
+    bubble.innerHTML = `<p>${html ? message : escapeHtml(message)}</p>`;
     DOMElements.conversationArea.appendChild(bubble);
     DOMElements.conversationArea.scrollTop = DOMElements.conversationArea.scrollHeight;
 }

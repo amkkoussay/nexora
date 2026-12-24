@@ -5,7 +5,7 @@
  * Contains language strings and the logic to apply translations to the UI.
  */
 
-const translations = {
+export const translations = {
     en: {
         "welcome.header": "Welcome to Nexora",
         "welcome.subheader": "Select a mode and start your amplified thinking.",
@@ -23,6 +23,7 @@ const translations = {
         "social.lang.msa": "MSA",
         "social.lang.dialect": "Dialect",
         "trader.upload": "Upload Screenshot (mock)",
+        "demo.notice": "Demo simulation — no AI model was called. Set QWEN_API_KEY in server/.env for real answers.",
     },
     ar: {
         "welcome.header": "أهلاً بك في نيكسورا",
@@ -41,8 +42,19 @@ const translations = {
         "social.lang.msa": "فصحى",
         "social.lang.dialect": "عامية",
         "trader.upload": "رفع لقطة شاشة (تجريبي)",
+        "demo.notice": "محاكاة تجريبية — لم يُستدعَ أي نموذج ذكاء اصطناعي. ضع QWEN_API_KEY في server/.env للحصول على إجابات حقيقية.",
     }
 };
+
+export const LANGUAGES = Object.keys(translations);
+
+/**
+ * Looks up one string. Falls back to English, then to the key itself,
+ * so a missing translation is visible instead of silently blank.
+ */
+export function translate(lang, key) {
+    return translations[lang]?.[key] ?? translations.en[key] ?? key;
+}
 
 /**
  * Applies the selected language to all elements with a `data-lang-key` attribute.

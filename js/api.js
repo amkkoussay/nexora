@@ -1,11 +1,16 @@
 // js/api.js
 
 /**
- * Real AI API Service.
+ * AI API service.
  * Talks to our own backend (see /server), which holds the Qwen API key
- * and forwards requests to Qwen's OpenAI-compatible chat completions endpoint.
- * The frontend NEVER sees or stores the API key.
+ * and forwards requests to Qwen's OpenAI-compatible chat completions
+ * endpoint. The frontend NEVER sees or stores the API key.
+ *
+ * When the backend has no key configured it answers from its demo
+ * simulation instead and flags the reply with `demo: true`; that flag is
+ * passed through so the UI can label the reply as a simulation.
  */
+import { formatResponse } from './format.js';
 
 const API_ENDPOINT = '/api/complete';
 const REQUEST_TIMEOUT_MS = 30000;
@@ -15,7 +20,7 @@ const REQUEST_TIMEOUT_MS = 30000;
  * @param {string} mode - 'dev' | 'trader' | 'social'
  * @param {string} prompt - The user's input.
  * @param {object} options - Mode-specific options (language, platform, tone...).
- * @returns {Promise<{content: string, type: string}>}
+ * @returns {Promise<{content: string, type: string, demo: boolean}>}
  */
 export async function getCompletion(mode, prompt, options = {}) {
     if (!prompt || !prompt.trim()) {
@@ -48,57 +53,5 @@ export async function getCompletion(mode, prompt, options = {}) {
     }
 
     const data = await response.json();
-    return formatResponse(mode, data.content || '', options);
-}
-
-/**
- * Turns the raw model text into the same {content, type} shape the UI layer expects.
- */
-function formatResponse(mode, rawText, options) {
-    if (mode === 'social') {
-        const platform = options.platform || 'twitter';
-        const label = platform.charAt(0).toUpperCase() + platform.slice(1);
-        return {
-            type: 'html',
-            content: `<div class="social-outputs"><div class="social-card">
-                <div class="social-card-header">
-                    <h4>${label}</h4>
-                    <button class="copy-btn" data-copy-target="social-${platform}" data-lang-key="copy.button">Copy</button>
-                </div>
-                <p id="social-${platform}">${escapeHtml(rawText)}</p>
-            </div></div>`
-        };
-    }
-
-    return { type: 'html', content: renderMarkdownLite(rawText) };
-}
-
-/**
- * Minimal, dependency-free renderer: escapes HTML, turns ```lang fenced blocks
- * into the app's existing .code-block markup, and preserves line breaks.
- */
-function renderMarkdownLite(text) {
-    const fenceRegex = /```(\w*)\n([\s\S]*?)```/g;
-    let lastIndex = 0;
-    let out = '';
-    let match;
-
-    while ((match = fenceRegex.exec(text)) !== null) {
-        out += escapeHtml(text.slice(lastIndex, match.index)).replace(/\n/g, '<br>');
-        const lang = match[1] || 'plaintext';
-        const code = escapeHtml(match[2]);
-        out += `<div class="code-block"><button class="copy-btn" data-lang-key="copy.button">Copy</button><pre><code class="language-${lang}">${code}</code></pre></div>`;
-        lastIndex = fenceRegex.lastIndex;
-    }
-    out += escapeHtml(text.slice(lastIndex)).replace(/\n/g, '<br>');
-    return out;
-}
-
-function escapeHtml(str) {
-    return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    return { ...formatResponse(mode, data.content || '', options), demo: data.demo === true };
 }
