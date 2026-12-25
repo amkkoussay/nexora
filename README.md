@@ -18,6 +18,7 @@ Nexora follows a modern, decoupled architecture ensuring security and performanc
 - **i18n System**: Built-in support for multi-language switching (English/Arabic).
 - **Secure Backend (Node.js/Express)**: A robust server-side proxy that handles API communication securely, keeping sensitive keys protected.
 - **AI Integration**: Powered by Qwen (Alibaba Cloud DashScope, OpenAI-compatible endpoint) via the secure backend proxy — the API key is held server-side only.
+- **Local Prompt Router**: A hand-written Naive Bayes classifier (`server/router.js`, no ML library, no network) that runs on every request before anything reaches the demo simulation or Qwen. It reads intent (dev/trader/social) and injection risk in English and Arabic; likely prompt-injection is refused locally and never forwarded, intent mismatch is flagged in the response metadata (the user's chosen mode is never silently overridden). Trained on the hand-authored corpus in `data/router-corpus.jsonl`, shipped as a checksum-verified artefact, and measured on a held-out split against a keyword baseline — see `docs/router-model-card.md` for the numbers and their limits.
 
 ---
 
@@ -112,20 +113,32 @@ Set `NEXORA_DEMO=1` to force the simulation even with a key, or
 ### Tests, CI, and local evaluation
 
 ```bash
-npm test        # from the repo root; no API key or network needed
-npm run eval    # local contract checks (see below)
+npm test            # from the repo root; no API key or network needed
+npm run eval        # local contract checks (see below)
+npm run eval:router # held-out evaluation of the local Naive Bayes router
+npm run train:router # retrain the router artefact from the corpus
 ```
 
 The test suite (Node's built-in runner) covers mode prompts and their
 guardrails, request validation, config/demo resolution, demo labelling,
-frontend formatting/escaping, i18n key parity, and the HTTP API with a
-stubbed upstream provider. GitHub Actions runs tests + eval on Node 20
-and 22 for every push and pull request.
+frontend formatting/escaping, i18n key parity, the HTTP API with a
+stubbed upstream provider, and the local router (tokenizer, training
+determinism, block/mismatch/uncertain policy, artefact checksum, and
+injection blocked before any upstream call). GitHub Actions runs tests
++ both evals on Node 20 and 22 for every push and pull request.
 
 `npm run eval` runs the cases in `eval/cases.json`: prompt-contract,
 demo-labelling, and validation checks. **It does not measure model
 answer quality** — no model is called. See `docs/evaluation.md` for
 what was actually run and what it does not prove.
+
+`npm run eval:router` measures the local router on the held-out test
+split of its hand-authored EN/AR corpus (accuracy 0.80, macro-F1 0.79,
+injection-blocking recall 1.00 at precision 0.83 on that split, vs a
+keyword baseline at 0.70 / 0.68 / recall 0.20) and asserts the shipped
+artefact's checksum reproduces from the corpus. Small author-written
+data — `docs/router-model-card.md` states exactly what this does and
+does not prove.
 
 ### Docker
 

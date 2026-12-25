@@ -17,7 +17,7 @@ RUN cd server && npm ci --omit=dev
 COPY index.html app.html params.json ./
 COPY css ./css
 COPY js ./js
-COPY server/server.js server/config.js server/prompts.js server/demo.js ./server/
+COPY server/server.js server/config.js server/prompts.js server/demo.js server/router.js server/router-model.json ./server/
 
 ENV NODE_ENV=production
 ENV PORT=3001
