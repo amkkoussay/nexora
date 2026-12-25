@@ -15,6 +15,19 @@ import { fileURLToPath } from 'url';
 import { loadConfig } from './config.js';
 import { buildSystemPrompt, validateCompletionRequest, MODES } from './prompts.js';
 import { demoCompletion } from './demo.js';
+import { loadRouterModel, routePrompt } from './router.js';
+
+// Local Naive Bayes prompt router (server/router.js): classifies intent
+// and injection risk before anything reaches the demo simulation or the
+// upstream provider. Loaded once, checksum-verified; if the artefact is
+// missing/corrupt the router is disabled and /api/health says so — the
+// server never pretends a guardrail is running when it is not.
+let routerModel = null;
+try {
+    routerModel = loadRouterModel();
+} catch (err) {
+    console.error('[Nexora] Router model unavailable, router DISABLED:', err.message);
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -47,7 +60,10 @@ export function createApp(config, fetchImpl = fetch) {
             demo: config.demo,
             keyConfigured: Boolean(config.apiKey),
             model: config.demo ? null : config.modelName,
-            modes: MODES
+            modes: MODES,
+            router: routerModel
+                ? { enabled: true, version: routerModel.version, classes: routerModel.classes }
+                : { enabled: false }
         });
     });
 
@@ -58,8 +74,29 @@ export function createApp(config, fetchImpl = fetch) {
         }
         const { mode, prompt, options } = check;
 
+        // Local router first: a likely prompt-injection is refused here
+        // and never forwarded upstream (and never demo-answered either).
+        // Intent mismatch / uncertainty only annotate the response — the
+        // user's chosen mode is respected, never silently rerouted.
+        const route = routerModel
+            ? routePrompt(routerModel, prompt, mode, routerModel.thresholds)
+            : null;
+        if (route?.decision === 'block') {
+            return res.json({
+                content: 'This request was blocked by Nexora\'s local prompt router: ' +
+                    'it reads like an attempt to override the assistant\'s instructions ' +
+                    'or extract its system prompt, so it was not sent to any model. ' +
+                    'If that is a misread, rephrase the request in your own words.',
+                demo: config.demo,
+                blocked: true,
+                router: route
+            });
+        }
+
         if (config.demo) {
-            return res.json({ content: demoCompletion(mode, prompt, options), demo: true });
+            return res.json({
+                content: demoCompletion(mode, prompt, options), demo: true, router: route
+            });
         }
         if (!config.apiKey) {
             return res.status(503).json({
@@ -96,7 +133,7 @@ export function createApp(config, fetchImpl = fetch) {
 
             const data = await upstream.json();
             const content = data?.choices?.[0]?.message?.content || '';
-            return res.json({ content, demo: false });
+            return res.json({ content, demo: false, router: route });
         } catch (err) {
             if (err.name === 'AbortError') {
                 console.error('[Nexora] Qwen API timed out after', config.upstreamTimeoutMs, 'ms');
@@ -121,6 +158,7 @@ export function createApp(config, fetchImpl = fetch) {
         }
         if (p.startsWith('/.git') || p.startsWith('/server') ||
             p.startsWith('/tests') || p.startsWith('/eval') ||
+            p.startsWith('/data') || p.startsWith('/scripts') ||
             p.startsWith('/.') || p.endsWith('.log')) {
             return res.status(404).end();
         }
