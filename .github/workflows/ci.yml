@@ -24,3 +24,5 @@ jobs:
         run: npm test
       - name: Run local contract evaluation
         run: npm run eval
+      - name: Run router held-out evaluation (reproduces artefact checksum)
+        run: npm run eval:router
